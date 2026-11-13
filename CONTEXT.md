@@ -65,7 +65,7 @@ The manual order of published collection content or of its featured subset. It i
 _Avoid_: order input, position metadata
 
 **Theme preference**:
-The global visual mode selected as System, Light, or Dark. System follows the device preference; an explicit selection applies to both public and admin views. TipTap specialized controls follow the active mode while translating it into their own editor tokens.
+The global visual mode selected as Light or Dark. Without a saved preference, the application resolves the device preference on initialization; System is not a selectable or persisted mode. An explicit selection applies to both public and admin views. TipTap specialized controls follow the active mode while translating it into their own editor tokens.
 _Avoid_: admin theme, page theme
 
 **Project detail field**:

@@ -5,7 +5,7 @@ Issues and PRDs for this repo live as GitHub issues. Use the `gh` CLI for all op
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
-- **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
+- **Read an issue**: `gh issue view <number> --json number,title,body,comments,labels,state,assignees`. Read the body and comments together; `--comments` alone is not a complete issue read.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
@@ -19,7 +19,7 @@ Infer the repo from `git remote -v` - `gh` does this automatically when run insi
 
 When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:
 
-- **Read a PR**: `gh pr view <number> --comments` and `gh pr diff <number>` for the diff.
+- **Read a PR**: `gh pr view <number> --json number,title,body,comments,labels,state,assignees` and `gh pr diff <number>` for the diff.
 - **List external PRs for triage**: `gh pr list --state open --json number,title,body,labels,author,authorAssociation,comments` then keep only `authorAssociation` of `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, or `NONE` (drop `OWNER`/`MEMBER`/`COLLABORATOR`).
 - **Comment / label / close**: `gh pr comment`, `gh pr edit --add-label`/`--remove-label`, `gh pr close`.
 
@@ -31,7 +31,7 @@ Create a GitHub issue.
 
 ## When a skill says "fetch the relevant ticket"
 
-Run `gh issue view <number> --comments`.
+Run `gh issue view <number> --json number,title,body,comments,labels,state,assignees`.
 
 ## Implementation Loop
 
@@ -43,17 +43,21 @@ When implementing work from an issue:
 - After finishing each planned commit, re-read the issue and verify that the implemented diff closes the intended slice before committing.
 - Do not treat an issue as closed only because the code builds; confirm it against the issue text.
 - If the implementation only closes part of the issue, report the closed part and the remaining work explicitly before proposing the commit.
-- After the last planned commit, run one final issue review and confirm that the issue is fully closed.
+- After the last planned commit, run one final issue review and confirm that all acceptance criteria are implemented and verified. Report implementation completeness separately from the issue's GitHub state; code issues remain open until the remote verification below succeeds.
 
 ## Push Sync
 
 Before every `push` tied to issue work:
 
 - Re-check the affected issue or issues against the commits that are about to be pushed.
-- Update GitHub first so the issue tracker matches the exact scope already closed on the branch.
-- If the pushed work closes only part of an issue, keep the issue open and comment with what is now done and what still remains.
-- If the pushed work closes the issue completely, close it and update any related issue state that should move with it.
-- Treat this issue update as a required pre-push step, not optional cleanup afterwards.
+- Comment with the validated scope, local commit references, and any remaining work. Keep the issues open and explicitly state that these commits are not yet pushed.
+
+After the `push`:
+
+- Verify that the intended commits are present on the target remote branch.
+- If the push fails or remote verification fails, keep the issues open and report the failure without claiming the work is published.
+- Once remote verification succeeds, update the issues to describe the published work. Keep partially implemented issues open and state what remains.
+- Close an issue and update related issue state only when remote verification and all acceptance criteria are satisfied.
 
 ## Wayfinding operations
 
@@ -64,4 +68,4 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Blocking**: GitHub's **native issue dependencies** - the canonical, UI-visible representation. Add an edge with `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). GitHub reports `issue_dependencies_summary.blocked_by` (open blockers only - the live gate). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me` - the session's first write.
-- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Resolve**: post the answer with `gh issue comment <n> --body "<answer>"`, then close and append a context pointer (gist + link) to the map's Decisions-so-far. For tickets with code changes, close only after the verified push described above; research-only tickets can close when the answer is verified and published.

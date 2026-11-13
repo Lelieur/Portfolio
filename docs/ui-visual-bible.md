@@ -8,9 +8,9 @@ Pages consume semantic System UI classes and shared interactive components. Tail
 
 ## Theme preference
 
-The application has one global `Theme preference`: `System`, `Light`, or `Dark`. Public and Admin UI use the same active mode. TipTap translates the active mode into its own token system.
+The application has one global `Theme preference`: `Light` or `Dark`. Public and Admin UI use the same active mode. TipTap translates the active mode into its own token system.
 
-The shared `ThemePreference` control lives in the global header as a sliding light/dark toggle. It shows both Heroicons at once, follows the user's system preference by default, and persists an explicit selection in local storage. There is no separate theme dropdown.
+The shared `ThemePreference` control lives in the global header as a sliding light/dark toggle. It shows both Heroicons at once, resolves the device preference on initialization when no preference is saved, and persists an explicit selection in local storage. System is not a selectable or persisted mode. There is no separate theme dropdown.
 
 ## Confirmed tokens
 
@@ -43,7 +43,7 @@ The existing public aliases map to the closed vocabulary as follows:
 | `emerald` | Remove | `accent` |
 | `gray` | Remove | `hover-background` |
 
-The migration is intentionally deferred until the visual system implementation pass.
+The alias migration belongs to [issue #16](https://github.com/Lelieur/Portfolio/issues/16). Check its implementation notes and remaining verification work before treating any alias migration as pending or complete.
 
 ## Geometry and interaction
 
@@ -100,6 +100,6 @@ The migration is intentionally deferred until the visual system implementation p
 - Local route CSS is allowed only for a genuinely unique composition. It must not redefine shared tokens, states, radii, or controls; repeated needs become system concepts.
 - Public/Admin UI uses Heroicons. TipTap keeps its own icon set.
 
-## Pending implementation
+## Implementation and verification status
 
-The token migration and component API implementation remain to be completed in the implementation issue.
+Token, component API, and Public/Admin migration passes are recorded in [issue #16](https://github.com/Lelieur/Portfolio/issues/16). The issue remains open for final visual, keyboard, focus, error-state, reduced-motion, and WCAG AA verification, plus any fixes that verification identifies. Read the current issue body and comments before continuing.

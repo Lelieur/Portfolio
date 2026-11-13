@@ -6,9 +6,9 @@ Content editing uses TipTap as the document canvas. The document title is author
 
 This keeps domain editors focused on authored content while preserving the existing Draft/Published boundary. Collection and featured order are never editable as numeric settings.
 
-The visual system keeps the portfolio's current monochrome palette, typography, and density. Global semantic tokens cover surfaces, text, borders, focus, actions, and radii. A future Header control will offer System, Light, and Dark preference states persisted in local storage and shared by public and admin views. Focus uses the primary neutral color; the green accent stays limited to its existing uses.
+The visual system keeps the portfolio's current monochrome palette, typography, and density. Global semantic tokens cover surfaces, text, borders, focus, actions, and radii. The Header control switches between Light and Dark, persists an explicit selection in local storage, and is shared by public and admin views. Without a saved preference, the device preference is resolved on initialization; System is not a selectable or persisted mode. See ADR-0009. Focus uses the primary neutral color; the green accent stays limited to its existing uses.
 
-The Thoughts spike currently keeps text content as plain text while replacing the editing surface with TipTap. That is no longer the target end state. Thoughts should migrate to rich document storage, generated safe HTML, and inline image controls so the canvas becomes the source of truth rather than a styled plain-text field.
+The earlier Thoughts spike kept text content as plain text while replacing the editing surface with TipTap. That is not the target end state. The target requires rich document storage, generated safe HTML, and inline image controls so the canvas is the source of truth rather than a styled plain-text field. Check the live Thoughts issues for remaining implementation and verification work.
 
 ## Pending
 

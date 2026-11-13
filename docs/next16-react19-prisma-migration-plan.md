@@ -3,7 +3,16 @@
 ## Objective
 Modernize this portfolio to a fully server-first Next.js application with SSR-oriented data flow, Prisma as the ORM, and PostgreSQL as the primary database. This document is the working contract for future iterations, including sessions with smaller or older GPT models.
 
-## Stable Version Baseline (confirmed on 2026-03-09)
+## Current Repository State
+- The declared stack is Next.js `16.2.10`, React/React DOM `^19.2.4`, Tailwind CSS 4, and Prisma 7 with PostgreSQL. `package.json`, `package-lock.json`, and `.nvmrc` are authoritative for dependency and Node versions; do not downgrade to the historical baseline below.
+- Prisma infrastructure, Auth.js owner authentication, the versioned content boundary, and the Thoughts rich-document/admin flows are implemented. This does not mean their parent issues are closed; check the full issue body and comments for remaining acceptance work.
+- Thoughts queries read PostgreSQL directly. Projects still use MongoDB/Mongoose through internal HTTP loaders with `NEXT_PUBLIC_BASE_URL`; other domains retain legacy sources until parity is verified.
+- Behavior tests exist for the shared content boundary and Thoughts domain. Run `npm run test:content`; a smoke end-to-end suite is still pending.
+- UI decisions live in `docs/ui-visual-bible.md`, `CONTEXT.md`, and the relevant ADRs. The current theme control is Light/Dark with device-based initialization, not a three-state selector.
+- Before continuing a phase, read its live GitHub issue including comments. Work only on pending acceptance criteria; the original sequence below is not an instruction to repeat completed steps.
+
+## Historical Version Baseline (confirmed on 2026-03-09)
+This records the original planning baseline, not the current dependency target.
 - `next`: `16.1.6`
   - Confirmed from the official npm registry package metadata: `https://registry.npmjs.org/next/latest`
 - `react`: stable branch `19.2`, security-fixed published stable `19.2.4`
@@ -11,7 +20,7 @@ Modernize this portfolio to a fully server-first Next.js application with SSR-or
   - React 19.2.4 was published as a safe patched stable release in the official React security post on 2026-01-26.
 - `react-dom`: align to the same React version, target `19.2.4`
 
-## Current Architecture Snapshot
+## Architecture Snapshot At The Start Of The Migration
 - Framework: Next.js App Router (`src/app`)
 - Styling: Tailwind CSS
 - Database access: MongoDB via Mongoose
@@ -22,13 +31,13 @@ Modernize this portfolio to a fully server-first Next.js application with SSR-or
 - External content:
   - Medium RSS is fetched server-side
 
-## Main Problems To Solve
+## Original Problems To Solve
 1. Server Components are calling this same app over HTTP instead of importing server data functions directly.
 2. `NEXT_PUBLIC_BASE_URL` is an unnecessary indirection for internal server reads.
 3. Mongoose + MongoDB does not fit the new target stack.
 4. Data types are loosely modeled (`Record<string, string>`, `Schema.Types.Mixed`), which will become painful in Prisma.
 5. `no-store` is used broadly, which removes many of Next’s caching and revalidation advantages.
-6. There is no automated test suite protecting the migration.
+6. There was no automated test suite protecting the migration. Behavior tests now exist; smoke end-to-end coverage is still pending.
 
 ## Target Architecture
 - Next.js 16 App Router
@@ -141,11 +150,8 @@ Recommendation for this repository: start with JSON for section content, normali
 - Add a basic smoke-test layer before major refactors.
 
 ## Phase 1. Upgrade framework dependencies
-- Upgrade:
-  - `next` -> `16.1.6`
-  - `react` -> `19.2.4`
-  - `react-dom` -> `19.2.4`
-  - compatible `eslint-config-next`
+- The framework upgrade is already present. Preserve the versions declared in `package.json` and resolved in `package-lock.json`, including the matching `eslint-config-next`.
+- For any future dependency upgrade, explicitly choose compatible versions rather than reinstalling the historical baseline.
 - Re-run:
   - `npm install`
   - `npm run lint`
@@ -235,15 +241,15 @@ Possible patterns:
 
 ## Phase 9. Establish the editorial UI foundation
 - Use Tailwind CSS 4 and HeroUI 3 as the shared visual layer for application UI.
-- Keep the existing portfolio palette and typography through semantic CSS tokens. Add a Header selector for System, Light, and Dark, persisted in local storage and shared by admin and public pages.
+- Keep the existing portfolio palette and typography through semantic CSS tokens. Use the shared Header Light/Dark toggle, persisting explicit selections in local storage. Without a saved preference, resolve the device preference on initialization; System is not a selectable or persisted mode. Follow ADR-0009.
 - Apply the shared content list pattern to every editable collection: Published and Draft filters, card overflow Settings, and drag ordering for published content.
 - Keep editorial settings limited to slug, excerpt, cover image, publication date, and homepage featured state. Collection order and featured order are drag-only operations in their corresponding list.
 - Introduce TipTap progressively per content domain. Store editable JSON as the source, generate safe HTML for public rendering, and require missing editorial settings after the first canvas save. The approved baseline is the free official TipTap `Simple Editor` template, adapted as a contained editor inside the shared `Content` panel instead of a full-window experience.
 - Add owner-only image uploads for cover and inline images, then use HeroUI feedback primitives for save, publish, upload, and error states.
 - Migrate Thoughts first; Projects, Experiments, About, and Now adopt the same shell only after their domain-specific editors are defined.
 
-### Pending Editorial Experience
-- The current Thoughts creation and editing routes are transitional. They must not be considered the final product until the shared editorial shell is in place; TipTap stores a rich document; the document title comes from the first `H1`; the editor uses the official free TipTap `Simple Editor` template within the existing `Content` panel; inline images are inserted from the canvas; cover image defaults from the first document image until manual override; first-save required settings are enforced; and safe rich-text rendering and uploads are complete.
+### Editorial Acceptance Target
+- Thoughts creation and editing are complete only when the shared editorial shell is in place; TipTap stores a rich document; the document title comes from the first `H1`; the editor uses the official free TipTap `Simple Editor` template within the existing `Content` panel; inline images are inserted from the canvas; cover image defaults from the first document image until manual override; first-save required settings are enforced; and safe rich-text rendering and uploads are complete. This is the acceptance target, not a list of currently missing features; check the live issues for the status of each part.
 
 ### Agreed Implementation Order For The Editorial Redesign
 - Use GitHub Issues as the execution map for this phase.
@@ -299,7 +305,7 @@ prisma/
 4. Prisma forces you to think in explicit schemas. That pressure is healthy because it reveals fuzzy data contracts early.
 5. Client Components are expensive in architecture terms: extra JS, hydration, and more moving parts. Use them only when necessary.
 
-## Recommended Execution Order For Future GPT Sessions
+## Original Migration Sequence (continue only pending steps)
 1. Upgrade Next.js and React first.
 2. Add Prisma and Postgres infrastructure.
 3. Design the schema from current Mongo documents.
@@ -310,7 +316,7 @@ prisma/
 8. Remove the old Mongo/Mongoose layer.
 
 ## Definition of Done
-- App runs on Next.js 16.1.6 and React 19.2.4
+- App runs on the Next.js 16 / React 19 versions declared in `package.json` and resolved in `package-lock.json`
 - Prisma is the only ORM in active use
 - PostgreSQL is the only primary database
 - No Server Component calls internal API routes over HTTP
@@ -323,10 +329,10 @@ prisma/
 ## Continuity Prompt For Smaller/Older Models
 Use this prompt at the start of a future session:
 
-> Read `AGENTS.md`, `docs/next16-react19-prisma-migration-plan.md`, `CONTEXT.md`, and `docs/adr/0003-editorial-ui-foundation.md` first. Use them as the source of truth. We are modernizing this portfolio to Next.js 16.1.6, React 19.2.4, Prisma, and PostgreSQL with server-first rendering. Do not re-propose the architecture from scratch. Continue from the current phase, preserve existing UI behavior unless explicitly changing it, and avoid internal server-to-server HTTP fetches. If continuing the editorial redesign, follow the agreed GitHub issue order `#14 -> #13 -> #10 -> #11 -> #12` unless dependencies have changed.
+> Read `AGENTS.md`, the Current Repository State section of this plan, `CONTEXT.md`, and the relevant ADRs first. Use the current manifests and lockfile for dependency versions; do not restore the historical baseline. Read the live GitHub issue body and comments to identify pending acceptance criteria before implementing. We are continuing an incremental migration to Prisma/PostgreSQL with server-first rendering, not restarting the framework or database setup. Preserve approved UI behavior and avoid adding internal server-to-server HTTP fetches. For UI work, also read `docs/ui-visual-bible.md`; the theme control is Light/Dark with device-based initialization. Treat `#14 -> #13 -> #10 -> #11 -> #12` as the original dependency order and skip closed or completed slices after checking their current state.
 
-## First Practical Iteration Recommended
-The best next coding task is not the database migration itself. It is this:
+## Historical First Iteration Recommendation
+This was the original starting recommendation. The framework upgrade is already present; check the live issues and current code before selecting any remaining work:
 
 1. Upgrade Next.js/React dependencies safely.
 2. Remove internal server-side HTTP fetching for projects.

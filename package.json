@@ -10,7 +10,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "test:content": "node --test --experimental-strip-types src/server/content/boundary.test.ts",
+    "test:content": "node --test --experimental-strip-types src/server/content/boundary.test.ts src/server/thoughts/domain.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "auth:bootstrap": "node --env-file=.env.local --env-file=.env scripts/bootstrap-owner.mjs",
