@@ -59,6 +59,10 @@ If the task is related to the ongoing modernization of this repository, read [do
 When consulting repository issues, always use `gh issue` from the repository root.
 Never create a Git commit unless the user explicitly asks for it.
 
+### Subscription agent orchestration
+
+Prioritize total token savings: resolve small tasks directly and delegate only bounded work that justifies the extra context. Coordinators must read `docs/agents/orchestration.md` before work, consult the previous local Google review, then run `npm run session:start` before editing. Only the coordinator delegates; workers must not start sessions or spawn agents. Use the subscription-only routing in the guide, with at most one delegated worker active. Never use inference API keys, BYOK, alternate endpoints or additional paid usage. The user runs `npm run session:end` directly to request Google's independent review; coordinators must not invoke Google as a worker.
+
 ### Issue tracker
 
 Issues are tracked in GitHub Issues for this repository. See `docs/agents/issue-tracker.md`.

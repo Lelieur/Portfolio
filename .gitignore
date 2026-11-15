@@ -30,3 +30,6 @@ pnpm-debug.log*
 # IDEs
 .vscode
 .idea
+
+# Local orchestration sessions, account checks and reviews
+/.orchestration/
