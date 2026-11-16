@@ -4,10 +4,10 @@
 Modernize this portfolio to a fully server-first Next.js application with SSR-oriented data flow, Prisma as the ORM, and PostgreSQL as the primary database. This document is the working contract for future iterations, including sessions with smaller or older GPT models.
 
 ## Current Repository State
-- The declared stack is Next.js `16.2.10`, React/React DOM `^19.2.4`, Tailwind CSS 4, and Prisma 7 with PostgreSQL. `package.json`, `package-lock.json`, and `.nvmrc` are authoritative for dependency and Node versions; do not downgrade to the historical baseline below.
+- The declared stack is Next.js `16.4.6`, React/React DOM `^19.3.1`, Tailwind CSS 4, and Prisma 7 with PostgreSQL. `package.json`, `package-lock.json`, and `.nvmrc` are authoritative for dependency and Node versions; do not downgrade to the historical baseline below.
 - Prisma infrastructure, Auth.js owner authentication, the versioned content boundary, and the Thoughts rich-document/admin flows are implemented. This does not mean their parent issues are closed; check the full issue body and comments for remaining acceptance work.
 - Thoughts queries read PostgreSQL directly. Projects still use MongoDB/Mongoose through internal HTTP loaders with `NEXT_PUBLIC_BASE_URL`; other domains retain legacy sources until parity is verified.
-- Behavior tests exist for the shared content boundary and Thoughts domain. Run `npm run test:content`; a smoke end-to-end suite is still pending.
+- Behavior tests exist for the shared content boundary and Thoughts domain. Run `npm run test:content`; dedicated PostgreSQL integration tests and a Chromium editorial smoke suite are available through `npm run test:integration` and `npm run test:e2e`. Run them before claiming runtime parity.
 - UI decisions live in `docs/ui-visual-bible.md`, `CONTEXT.md`, and the relevant ADRs. The current theme control is Light/Dark with device-based initialization, not a three-state selector.
 - Before continuing a phase, read its live GitHub issue including comments. Work only on pending acceptance criteria; the original sequence below is not an instruction to repeat completed steps.
 

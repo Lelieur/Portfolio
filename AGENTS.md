@@ -26,23 +26,16 @@ Behavior tests exist for the shared content boundary and Thoughts domain. Run `n
 Recent history follows short Conventional Commit messages such as `feat: expand thoughts system` and `feat(projects): add dynamic category filtering`. Keep that format: `type(scope): summary` when scope helps. PRs should include a concise description, note any environment or schema changes, link the relevant issue when available, and attach screenshots for UI changes.
 
 ## Issue Implementation Workflow
-- Before implementing a new issue, read the issue and write a short implementation plan.
-- The plan must say whether the issue should land in one commit or in multiple coherent commits.
-- Only split an issue into multiple commits when each commit closes a clear, reviewable part of the issue.
-- Before starting each planned commit, state what part of the issue that commit is meant to close and what will remain open afterwards.
-- After implementing a planned commit, re-read the issue and verify that the commit closes exactly the part it was supposed to close.
-- Do not propose a commit until that verification is done.
-- After each implementation pass, report explicitly whether all acceptance criteria are implemented and verified, separately from the issue's GitHub state.
-- If acceptance criteria remain unmet, report what is already done and what still remains before the implementation can be considered complete.
-- When the issue can be resolved in one commit, prefer one commit instead of atomizing the history unnecessarily.
-- Once all planned commits are done, perform one final issue review and confirm that the acceptance criteria are satisfied end to end.
-- Before every `push`, comment on the affected GitHub issues with the validated scope, local commit references, and any remaining work. Keep the issues open and state that the commits are not yet pushed.
-- After a successful `push`, verify that the intended commits are present on the target remote branch before updating the issues to describe the published work.
-- Close an issue and update related issue state only after the remote check succeeds and all acceptance criteria are verified. If the push fails or work remains, keep the issue open and report what is still pending.
-- When implementing UI or editor behavior, treat the active GitHub issue plus the referenced docs and ADRs as the source of truth before trusting the current code.
-- If the implementation does not match the approved requirements, explain the discrepancy. When the user's task and approved requirements determine the correction, proceed within the existing authorization.
-- Ask for confirmation and wait when product decisions conflict, scope is ambiguous, or the correction would remove data or behavior outside the authorized scope. Continue independent work that does not depend on that decision.
-- When confirmation resolves an ambiguous product or interaction decision, document it in the relevant docs before or alongside the implementation.
+- Read the issue body and comments with `gh issue` from the repository root before implementing. Follow [the block workflow](docs/agents/workflow.md) and [tracker publication rules](docs/agents/issue-tracker.md).
+- Write a short plan with blocks of 1–3 related observable acceptance criteria. Size each block to include checks, fresh-context independent review for functional changes, and one correction or handoff within the available context and quota.
+- State whether the eventual change should land in one coherent commit or several reviewable commits; prefer one when sufficient. A block is a verification boundary, not an instruction to commit. Never commit or push without explicit user authorization, including when a global skill proposes automatic commits.
+- Before each block, state the scope it closes and what remains. Use agreed public seams and red → green → small refactor for behavioral work; do not test private implementation details.
+- After each pass, re-read the source request and issue and report criteria implemented separately from criteria verified. Record `in-progress`, `verification-pending`, `review-pending`, or `complete-local` in the local block record; none closes a GitHub issue.
+- Functional blocks require current checks and a fresh-context independent review. Use at most one worker at a time, with implementation followed by review; documentation and exact mechanical changes may be reviewed directly. This overrides global skills requesting two parallel reviewers.
+- Do not start a new block on low context, low quota, or a quota error. Preserve evidence and the next action for correction or handoff. Use native metrics only; unavailable token/duration metrics remain null.
+- When implementing UI or editor behavior, treat the active issue plus referenced docs and ADRs as the source of truth before trusting current code. Explain discrepancies and correct them within approved scope.
+- Ask for confirmation when product decisions conflict, scope is ambiguous, or a correction would remove data or behavior outside authorization. Continue independent work and document resolved decisions before or alongside implementation.
+- After the final block, verify all issue acceptance criteria end to end. Keep the issue open until an authorized push is verified on the target remote branch and all criteria are satisfied; follow tracker rules for pre-push and post-push updates.
 
 ## Editor Research Workflow
 - For Tiptap or editor-interaction work, research the official Tiptap docs first when behavior or available primitives are in question.
@@ -61,7 +54,7 @@ Never create a Git commit unless the user explicitly asks for it.
 
 ### Subscription agent orchestration
 
-Prioritize total token savings: resolve small tasks directly and delegate only bounded work that justifies the extra context. Coordinators must read `docs/agents/orchestration.md` before work, consult the previous local Google review, then run `npm run session:start` before editing. Only the coordinator delegates; workers must not start sessions or spawn agents. Use the subscription-only routing in the guide, with at most one delegated worker active. Never use inference API keys, BYOK, alternate endpoints or additional paid usage. The user runs `npm run session:end` directly to request Google's independent review; coordinators must not invoke Google as a worker.
+Prioritize total token savings: resolve small tasks directly and delegate only bounded work that justifies the extra context. Coordinators must read `docs/agents/orchestration.md` before work, consult the previous local Google review, then run `npm run session:start` before editing. Only the coordinator delegates; workers must not start sessions or spawn agents. Use the subscription-only routing in the guide and the block contract in `docs/agents/workflow.md`, with at most one delegated worker active and sequential implementation/review. Never use inference API keys, BYOK, alternate endpoints or additional paid usage. The user runs `npm run session:end` directly to request Google's independent review; coordinators must not invoke Google as a worker.
 
 ### Issue tracker
 

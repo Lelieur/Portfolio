@@ -33,3 +33,7 @@ pnpm-debug.log*
 
 # Local orchestration sessions, account checks and reviews
 /.orchestration/
+
+# Browser test artifacts
+/test-results/
+/playwright-report/

@@ -110,7 +110,11 @@ export function ThoughtEditor({
   const router = useRouter();
   const settings = useOverlayState();
   const [draft, setDraft] = useState(initialThought);
-  const [savedDraft, setSavedDraft] = useState(initialThought);
+  const [savedThought, setSavedThought] = useState(initialThought);
+  if (savedThought !== initialThought) {
+    setSavedThought(initialThought);
+    setDraft(initialThought);
+  }
   const [pendingIntent, setPendingIntent] = useState<PendingIntent>(null);
   const [saveState, saveAction, savePending] = useActionState(
     saveThoughtAction,
@@ -122,23 +126,18 @@ export function ThoughtEditor({
   );
   const actionState = unpublishState.status !== "idle" ? unpublishState : saveState;
   const disabled = savePending || unpublishPending;
-  const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(savedDraft);
+  const hasUnsavedChanges = saveState.status !== "success" && JSON.stringify(draft) !== JSON.stringify(savedThought);
 
   useEffect(() => {
     if (saveState.status !== "success" || !saveState.activeId) return;
 
-    setSavedDraft(draft);
     settings.close();
 
     router.replace(`/admin/thoughts/${saveState.activeId}`);
 
     router.refresh();
-  }, [documentId, draft, router, saveState.activeId, saveState.status, settings]);
+  }, [router, saveState.activeId, saveState.status, settings]);
 
-  useEffect(() => {
-    setDraft(initialThought);
-    setSavedDraft(initialThought);
-  }, [initialThought]);
 
   return (
     <form id="thought-editor" action={saveAction} className="ui-form">

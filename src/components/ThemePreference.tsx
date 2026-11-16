@@ -1,38 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { Button } from "./ui/Button";
 
 type Theme = "light" | "dark";
 const storageKey = "portfolio-theme";
 
-function resolveTheme(preference: string | null): Theme {
-  if (preference === "light" || preference === "dark") return preference;
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
 }
 
-function applyTheme(theme: Theme) {
-  document.documentElement.dataset.theme = theme;
-}
-
-function initialTheme(): Theme {
-  if (typeof window === "undefined") return "light";
-  return resolveTheme(localStorage.getItem(storageKey));
+function currentTheme(): Theme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export default function ThemePreference() {
-  const [theme, setTheme] = useState<Theme>(initialTheme);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+  const theme = useSyncExternalStore(subscribe, currentTheme, () => "light");
 
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
     localStorage.setItem(storageKey, next);
-    setTheme(next);
+    document.documentElement.dataset.theme = next;
   }
 
   return (

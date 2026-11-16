@@ -35,15 +35,13 @@ Run `gh issue view <number> --json number,title,body,comments,labels,state,assig
 
 ## Implementation Loop
 
-When implementing work from an issue:
+Follow [workflow.md](workflow.md) for local implementation blocks. Read the complete body and comments before planning and after each implementation pass. Preserve the full exported `gh issue view` JSON object in `source.issue`; use `source.request` for the user's request and null for `source.issue` when no issue applies. Do not reduce the issue to a hand-selected summary.
 
-- Read the issue again before coding and capture a short implementation plan.
-- Decide up front whether the issue should land in one commit or in multiple coherent commits.
-- If multiple commits are needed, define what each commit is supposed to close and what should remain open after it.
-- After finishing each planned commit, re-read the issue and verify that the implemented diff closes the intended slice before committing.
-- Do not treat an issue as closed only because the code builds; confirm it against the issue text.
-- If the implementation only closes part of the issue, report the closed part and the remaining work explicitly before proposing the commit.
-- After the last planned commit, run one final issue review and confirm that all acceptance criteria are implemented and verified. Report implementation completeness separately from the issue's GitHub state; code issues remain open until the remote verification below succeeds.
+Plan one coherent eventual commit unless several independently reviewable slices justify more. Blocks contain 1–3 related observable criteria and include checks, independent functional review, and one correction or handoff. Blocks do not trigger commits. Explicit user authorization is required to commit or push, regardless of skill defaults.
+
+Report implementation and verification separately. Local states `in-progress`, `verification-pending`, `review-pending`, and `complete-local` describe evidence in the ignored block record; they never change issue labels or GitHub OPEN/CLOSED state. A passing build or clean review alone does not satisfy an issue. Re-read all criteria at the end and state any unmet requirements.
+
+Use full canonical issue links when historical numbering is ambiguous. Resolve live issue titles/body/comments with `gh issue`; historical document numbers are not authoritative. [Local issue-status drafts](issue-status-drafts.md) are reviewable preparation only, not published updates or proof of remote completion. Tracker writes require authorization; preparing a draft does not authorize publication.
 
 ## Push Sync
 

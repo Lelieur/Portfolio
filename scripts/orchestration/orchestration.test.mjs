@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { guard, snapshot, read, write, account, run, selectModel } from './common.mjs';
 import { session, normalizeLinks } from './session.mjs';
+import { checkpoint } from './blocks.mjs';
 import { worker } from './worker.mjs';
 
 function fixture(t) {
@@ -22,6 +23,19 @@ function verified(root) {
   write(path.join(root, '.orchestration/accounts.json'), Object.fromEntries(['google', 'copilot', 'cursor'].map(p => [p, { authenticated: true, includedQuotaAvailable: true, additionalSpendDisabled: true, model: p === 'copilot' ? 'auto' : 'included-test', checkedAt: new Date().toISOString() }])));
 }
 
+function ready(root, id = 'fixture', initial) {
+  const state = read(path.join(root, '.orchestration/session.json'));
+  checkpoint(root, state, id);
+  const dir = path.join(root, '.orchestration/blocks', id);
+  write(path.join(dir, 'initial.json'), initial ?? state.base);
+  const current = snapshot(root);
+  write(path.join(dir, 'current.json'), current);
+  const record = read(path.join(dir, 'block.json'));
+  write(path.join(dir, 'block.json'), { ...record, objective: 'Fixture', criteria: ['Behavior works'], source: { request: 'Test request' }, state: 'complete-local', checks: [{ command: 'test', result: 'passed', date: new Date().toISOString(), fingerprint: current.fingerprint }], review: { reviewer: 'Independent fixture reviewer', fingerprint: current.fingerprint, findings: [], direct: false } });
+}
+function success(coverage = 'complete') {
+  return { code: 0, stdout: JSON.stringify({ status: 'SUCCESS', response: 'review', structured_output: { coverage, summary: 'Review completed', findings: [], limitations: [], sources: [], unreviewedFiles: [] } }), stderr: '' };
+}
 test('blocks inference env/config without leaking values; permits ordinary GitHub OAuth', t => {
   const { root } = fixture(t);
   guard({ GH_TOKEN: 'oauth' }, root, root);
@@ -53,11 +67,13 @@ test('missing baseline, preserved dirty baseline, commits/additions/deletions an
   fs.writeFileSync(path.join(root, 'new.ts'), 'new source');
   assert.match(await session('status', root), /Coverage: stale/);
   git('add', '.'); git('commit', '-m', 'changes during session');
+  ready(root);
   let changes;
   await session('end', root, async (cmd, args, options) => {
     changes = read(path.join(options.cwd, 'changes.json'));
     assert.ok(args.includes('--settings'));
-    return { code: 0, stdout: JSON.stringify({ status: 'SUCCESS', response: 'No findings; tests not run.' }), stderr: '' };
+    assert.ok(!args.includes('--mode'), 'use the native default mode with scoped permissions');
+    return success();
   });
   assert.deepEqual(changes.map(c => c.path), ['code.ts', 'new.ts']);
   assert.equal(changes[0].before.text, 'pre-existing dirty');
@@ -67,13 +83,14 @@ test('failures, denied permissions, stale review and worker locks preserve pendi
   const { root } = fixture(t);
   await session('start', root); verified(root);
   fs.writeFileSync(path.join(root, 'code.ts'), 'changed');
+  ready(root);
   for (const result of [{ code: 1, stdout: '', stderr: 'quota' }, { code: 0, stdout: 'bad json', stderr: '' }, { code: 0, stdout: '{"status":"SUCCESS","response":"partial"}', stderr: 'permission denied' }]) {
     await assert.rejects(session('end', root, async () => result), /incomplete/);
     assert.equal(read(path.join(root, '.orchestration/session.json')).status, 'open');
   }
   await assert.rejects(session('end', root, async () => {
     fs.writeFileSync(path.join(root, 'code.ts'), 'concurrent change');
-    return { code: 0, stdout: '{"status":"SUCCESS","response":"findings"}', stderr: '' };
+    return success();
   }), /stale/);
   const brief = path.join(root, 'brief.md'); fs.writeFileSync(brief, 'Read only');
   let release;
@@ -124,4 +141,68 @@ test('report normalization preserves external source anchors and JSON errors red
   const file = path.join(root, 'invalid.json');
   fs.writeFileSync(file, 'secret-value-invalid-json');
   assert.throws(() => read(file), error => /Invalid JSON/.test(error.message) && !error.message.includes('secret-value'));
+});
+
+test('checkpoints preserve initial state, reject traversal and stale evidence; preflight spends no quota', async t => {
+  const { root } = fixture(t);
+  await session('start', root);
+  await assert.rejects(session('checkpoint', root, undefined, '../escape'), /Invalid block/);
+  await session('checkpoint', root, undefined, 'work');
+  const initial = read(path.join(root, '.orchestration/blocks/work/initial.json'));
+  fs.writeFileSync(path.join(root, 'code.ts'), 'changed');
+  await session('checkpoint', root, undefined, 'work');
+  assert.deepEqual(read(path.join(root, '.orchestration/blocks/work/initial.json')), initial);
+  await assert.rejects(session('end', root, () => assert.fail('no provider call')), /incomplete/);
+});
+test('structured incomplete review stays open and malformed structured data is rejected', async t => {
+  const { root } = fixture(t);
+  await session('start', root); verified(root);
+  fs.writeFileSync(path.join(root, 'code.ts'), 'changed'); ready(root);
+  await assert.rejects(session('end', root, async () => success('incomplete')), /incomplete/);
+  assert.equal(read(path.join(root, '.orchestration/session.json')).status, 'open');
+  const malformed = success();
+  const envelope = JSON.parse(malformed.stdout); delete envelope.structured_output;
+  await assert.rejects(session('end', root, async () => ({...malformed, stdout: JSON.stringify(envelope)})), /incomplete/);
+  const findings = success();
+  const reviewed = JSON.parse(findings.stdout);
+  reviewed.structured_output.findings = [{severity:'high',file:'code.ts',line:1,message:'Fix behavior',evidence:'Concrete case'}];
+  await session('end', root, async () => ({...findings,stdout:JSON.stringify(reviewed)}));
+  assert.match(fs.readFileSync(path.join(root, '.orchestration/google-review.md'),'utf8'), /Pending findings: 1/);
+});
+
+test('later independent blocks preserve earlier evidence while affected-file edits invalidate it', async t => {
+  const { root } = fixture(t);
+  await session('start', root); verified(root);
+  fs.writeFileSync(path.join(root, 'code.ts'), 'first block'); ready(root);
+  const beforeSecond = snapshot(root);
+  fs.writeFileSync(path.join(root, 'second.ts'), 'second block'); ready(root, 'second', beforeSecond);
+  await session('end', root, async () => success());
+  await session('start', root);
+  fs.writeFileSync(path.join(root, 'code.ts'), 'new session change'); ready(root, 'third');
+  fs.writeFileSync(path.join(root, 'code.ts'), 'unverified edit');
+  await assert.rejects(session('end', root, () => assert.fail('stale evidence must prevent spending')), /incomplete/);
+});
+
+test('interrupted Google stream preserves partial findings and the native error without closing or retrying', async t => {
+  const { root } = fixture(t);
+  await session('start', root); verified(root);
+  fs.writeFileSync(path.join(root, 'code.ts'), 'changed'); ready(root);
+  const result = success();
+  const envelope = JSON.parse(result.stdout);
+  envelope.status = 'ERROR';
+  envelope.error = 'The stream was interrupted. Please continue the task you were working on.';
+  envelope.finished_reason = 'error';
+  envelope.structured_output.findings = [{ severity: 'medium', file: 'code.ts', line: 1, message: 'Partial finding', evidence: 'Unverified case' }];
+  let calls = 0;
+  await assert.rejects(session('end', root, async () => {
+    calls++;
+    return { ...result, stdout: JSON.stringify(envelope), stderr: 'warning: --mode auto is not available for this account; continuing in the default mode.' };
+  }), /incomplete/);
+  const report = fs.readFileSync(path.join(root, '.orchestration/google-review.md'), 'utf8');
+  assert.match(report, /The stream was interrupted/);
+  assert.match(report, /Partial finding/);
+  assert.match(report, /Partial result/);
+  assert.match(report, /Pending findings: 1/);
+  assert.equal(read(path.join(root, '.orchestration/session.json')).status, 'open');
+  assert.equal(calls, 1);
 });

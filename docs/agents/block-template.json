@@ -1,0 +1,24 @@
+{
+  "id": null,
+  "sessionId": null,
+  "objective": "",
+  "criteria": [],
+  "source": {
+    "request": "",
+    "issue": null
+  },
+  "references": [],
+  "checks": [],
+  "review": {
+    "fingerprint": null,
+    "reviewer": null,
+    "findings": [],
+    "direct": false
+  },
+  "state": "in-progress",
+  "nextAction": "",
+  "metrics": {
+    "tokens": null,
+    "durationSeconds": null
+  }
+}
